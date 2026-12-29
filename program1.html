@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FinShield AI – Fraud Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0f1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --bg4: #1e2d44;
+    --border: rgba(99,179,255,0.12);
+    --border2: rgba(99,179,255,0.22);
+    --text: #e8f0fe;
+    --text2: #8da3c5;
+    --text3: #4f6a8f;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --accent-glow: rgba(59,130,246,0.15);
+    --green: #22c55e; --green-bg: rgba(34,197,94,0.1); --green-border: rgba(34,197,94,0.25);
+    --amber: #f59e0b; --amber-bg: rgba(245,158,11,0.1); --amber-border: rgba(245,158,11,0.25);
+    --red: #ef4444; --red-bg: rgba(239,68,68,0.1); --red-border: rgba(239,68,68,0.25);
+    --font: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --r: 10px; --r2: 14px;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+  /* ── TOPBAR ── */
+  .topbar { background: rgba(11,15,26,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-icon { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 18px; height: 18px; fill: #fff; }
+  .logo-text { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .logo-badge { font-size: 10px; font-family: var(--mono); background: var(--accent-glow); color: var(--accent2); border: 1px solid rgba(59,130,246,0.3); padding: 2px 7px; border-radius: 20px; }
+  .topbar-spacer { flex: 1; }
+  .live-dot { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--green); }
+  .live-dot::before { content: ''; width: 7px; height: 7px; background: var(--green); border-radius: 50%; box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
+  .grid-main { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+
+  /* ── CARDS ── */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r2); padding: 20px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text2); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .card-title svg { width: 15px; height: 15px; opacity: 0.7; }
+
+  /* ── METRICS ROW ── */
+  .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; }
+  .metric-label { font-size: 11px; color: var(--text3); font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 700; font-family: var(--mono); }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .mv-blue { color: var(--accent2); }
+  .mv-green { color: var(--green); }
+  .mv-red { color: var(--red); }
+  .mv-amber { color: var(--amber); }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  select, input[type="number"] {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border2); color: var(--text);
+    border-radius: var(--r); padding: 9px 12px; font-size: 13px; font-family: var(--font);
+    outline: none; transition: border-color 0.2s;
+    appearance: none; -webkit-appearance: none;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234f6a8f' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  select:focus, input[type="number"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0; }
+
+  /* ── RANGE ── */
+  .range-group { margin-bottom: 14px; }
+  .range-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .range-val { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--accent2); }
+  input[type="range"] { width: 100%; height: 4px; -webkit-appearance: none; background: var(--bg4); border-radius: 2px; outline: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg2); cursor: pointer; }
+
+  /* ── ANALYZE BUTTON ── */
+  .btn-analyze {
+    width: 100%; padding: 13px; background: var(--accent); color: #fff; border: none;
+    border-radius: var(--r); font-size: 14px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.2s, transform 0.1s; letter-spacing: 0.01em; margin-top: 4px;
+  }
+  .btn-analyze:hover { background: #2563eb; }
+  .btn-analyze:active { transform: scale(0.98); }
+  .btn-analyze svg { width: 16px; height: 16px; }
+
+  /* ── RESULT ── */
+  .result-panel { border-radius: var(--r2); padding: 20px; border: 1px solid; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .result-panel.approved { background: var(--green-bg); border-color: var(--green-border); }
+  .result-panel.verify   { background: var(--amber-bg);  border-color: var(--amber-border); }
+  .result-panel.blocked  { background: var(--red-bg);    border-color: var(--red-border); }
+
+  .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .result-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .result-icon svg { width: 20px; height: 20px; fill: #fff; }
+  .result-icon.approved { background: var(--green); }
+  .result-icon.verify   { background: var(--amber); }
+  .result-icon.blocked  { background: var(--red); }
+  .result-title { font-size: 16px; font-weight: 700; }
+  .result-title.approved { color: var(--green); }
+  .result-title.verify   { color: var(--amber); }
+  .result-title.blocked  { color: var(--red); }
+  .result-desc { font-size: 12px; color: var(--text2); }
+
+  .score-display { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+  .score-num { font-size: 36px; font-weight: 800; font-family: var(--mono); }
+  .score-denom { font-size: 14px; color: var(--text3); }
+  .score-bar-track { background: rgba(255,255,255,0.08); border-radius: 4px; height: 6px; margin-bottom: 12px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tag { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .tag.red    { background: rgba(239,68,68,0.15);    color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .tag.amber  { background: rgba(245,158,11,0.15);   color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+  .tag.green  { background: rgba(34,197,94,0.15);    color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+
+  /* XAI */
+  .xai-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 10px; }
+  .xai-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+  .xai-label { font-size: 12px; color: var(--text2); min-width: 130px; }
+  .xai-track { flex: 1; height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .xai-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease 0.2s; }
+  .xai-pct { font-size: 11px; font-family: var(--mono); color: var(--text3); min-width: 30px; text-align: right; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 2px; background: var(--bg3); border-radius: 10px; padding: 3px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 8px 0; font-size: 12px; font-weight: 600; color: var(--text2); background: none; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+  .tab.active { background: var(--bg2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+  .tab-panel { display: none; } .tab-panel.active { display: block; }
+
+  /* ── LOG TABLE ── */
+  .table-wrap { overflow: auto; border-radius: var(--r); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: var(--bg3); padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(59,130,246,0.04); }
+  .empty-state { text-align: center; padding: 40px; color: var(--text3); font-size: 13px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge.approved { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .badge.verify   { background: var(--amber-bg);  color: var(--amber); border: 1px solid var(--amber-border); }
+  .badge.blocked  { background: var(--red-bg);    color: var(--red);   border: 1px solid var(--red-border); }
+  .mono { font-family: var(--mono); }
+
+  /* ── CHARTS ── */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .chart-wrap { position: relative; }
+
+  /* ── MINI ALERT FEED ── */
+  .alert-feed { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+  .alert-item { background: var(--bg3); border-radius: var(--r); padding: 10px 12px; border-left: 3px solid; display: flex; align-items: flex-start; gap: 10px; animation: fadeIn 0.3s ease; }
+  .alert-item.blocked { border-left-color: var(--red); }
+  .alert-item.verify  { border-left-color: var(--amber); }
+  .alert-item.approved{ border-left-color: var(--green); }
+  .alert-content { flex: 1; }
+  .alert-title { font-size: 12px; font-weight: 600; }
+  .alert-title.blocked { color: var(--red); }
+  .alert-title.verify  { color: var(--amber); }
+  .alert-title.approved{ color: var(--green); }
+  .alert-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .alert-score { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+  .no-alerts { text-align: center; padding: 24px; color: var(--text3); font-size: 12px; }
+
+  /* ── SECTION HEADER ── */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .section-head h2 { font-size: 18px; font-weight: 700; }
+  .section-head p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .grid-main { grid-template-columns: 1fr; }
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .form-row-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 540px) {
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+    .container { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L3 6v6c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V6l-9-4zm0 4l6 2.67V12c0 3.75-2.67 7.25-6 8.12C8.67 19.25 6 15.75 6 12V8.67L12 6z"/></svg>
+    </div>
+    <span class="logo-text">FinShield AI</span>
+  </div>
+  <span class="logo-badge">v2.1.0</span>
+  <div class="topbar-spacer"></div>
+  <div class="live-dot">System Active</div>
+</header>
+
+<!-- MAIN -->
+<main class="container">
+
+  <!-- Metrics Row -->
+  <div class="metrics-row">
+    <div class="metric">
+      <div class="metric-label">Total Analyzed</div>
+      <div class="metric-value mv-blue" id="m-total">0</div>
+      <div class="metric-sub">transactions</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Approved</div>
+      <div class="metric-value mv-green" id="m-approved">0</div>
+      <div class="metric-sub">low risk</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Blocked</div>
+      <div class="metric-value mv-red" id="m-blocked">0</div>
+      <div class="metric-sub">high risk</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Fraud Rate</div>
+      <div class="metric-value mv-amber" id="m-rate">0%</div>
+      <div class="metric-sub">of all transactions</div>
+    </div>
+  </div>
+
+  <!-- Grid: Form | Dashboard -->
+  <div class="grid-main">
+
+    <!-- LEFT: Analyzer Form -->
+    <div>
+      <div class="card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 001.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 00-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 005.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          Transaction Analyzer
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Transaction Type</label>
+          <select id="tx-type">
+            <option value="TRANSFER">TRANSFER</option>
+            <option value="PAYMENT">PAYMENT</option>
+            <option value="CASH_OUT">CASH_OUT</option>
+            <option value="DEBIT">DEBIT</option>
+            <option value="CASH_IN">CASH_IN</option>
+          </select>
+        </div>
+
+        <div class="form-group range-group">
+          <div class="range-header">
+            <label class="form-label" style="margin:0">Amount (₹)</label>
+            <span class="range-val" id="amount-display">₹10,000</span>
+          </div>
+          <input type="range" id="tx-amount-range" min="100" max="500000" step="100" value="10000" oninput="syncAmount(this.value)" />
+          <input type="number" id="tx-amount" value="10000" min="1" max="500000" style="margin-top:8px" oninput="syncRange(this.value)" />
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:14px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Sender Balance (₹)</label>
+            <input type="number" id="tx-sender" value="50000" />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Receiver Balance (₹)</label>
+            <input type="number" id="tx-recv" value="5000" />
+          </div>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:14px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Time of Day</label>
+            <select id="tx-hour">
+              <option value="business">Business (9am–6pm)</option>
+              <option value="evening">Evening (6pm–12am)</option>
+              <option value="night">Night (12am–6am)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Account Age</label>
+            <select id="tx-newacct">
+              <option value="no">Established</option>
+              <option value="yes">New (&lt;30 days)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:14px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Location Match</label>
+            <select id="tx-location">
+              <option value="match">Matches Profile</option>
+              <option value="mismatch">Different City</option>
+              <option value="foreign">Foreign Country</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Device</label>
+            <select id="tx-device">
+              <option value="known">Known Device</option>
+              <option value="new">New Device</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Prior Fraud Attempts (this account)</label>
+          <select id="tx-history">
+            <option value="0">None</option>
+            <option value="1">1 attempt</option>
+            <option value="3">2–3 attempts</option>
+            <option value="5">4+ attempts</option>
+          </select>
+        </div>
+
+        <button class="btn-analyze" onclick="analyze()">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+          Run Fraud Analysis
+        </button>
+      </div>
+
+      <!-- Presets -->
+      <div class="card" style="margin-top:14px">
+        <div class="card-title">Quick Test Presets</div>
+        <div style="display:flex; flex-direction:column; gap:7px;">
+          <button onclick="loadPreset('legit')"   style="background:var(--green-bg); border:1px solid var(--green-border); color:var(--green); border-radius:var(--r); padding:9px 12px; cursor:pointer; font-size:12px; font-weight:600; text-align:left;">✓ Genuine — ₹800 PAYMENT, business hours</button>
+          <button onclick="loadPreset('medium')"  style="background:var(--amber-bg); border:1px solid var(--amber-border); color:var(--amber); border-radius:var(--r); padding:9px 12px; cursor:pointer; font-size:12px; font-weight:600; text-align:left;">⚠ Suspicious — ₹28,000 TRANSFER, evening</button>
+          <button onclick="loadPreset('fraud')"   style="background:var(--red-bg);   border:1px solid var(--red-border);   color:var(--red);   border-radius:var(--r); padding:9px 12px; cursor:pointer; font-size:12px; font-weight:600; text-align:left;">✗ Fraud — ₹85,000 CASH_OUT, night, new device</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Dashboard Panels -->
+    <div>
+      <!-- Result -->
+      <div id="result-area" style="margin-bottom:16px;"></div>
+
+      <!-- Tabs: Log | Alerts | Analytics -->
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('log')">Transaction Log</button>
+          <button class="tab" onclick="switchTab('alerts')">Alert Feed</button>
+          <button class="tab" onclick="switchTab('analytics')">Analytics</button>
+        </div>
+
+        <!-- LOG -->
+        <div class="tab-panel active" id="tab-log">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Type</th><th>Amount</th><th>Score</th><th>Status</th><th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="log-body">
+                <tr><td colspan="6" class="empty-state">No transactions analyzed yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ALERTS -->
+        <div class="tab-panel" id="tab-alerts">
+          <div class="alert-feed" id="alert-feed">
+            <div class="no-alerts">No alerts yet. Analyze transactions to see alerts here.</div>
+          </div>
+        </div>
+
+        <!-- ANALYTICS -->
+        <div class="tab-panel" id="tab-analytics">
+          <div class="charts-grid">
+            <div class="card" style="padding:14px">
+              <div style="font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">Status Breakdown</div>
+              <div class="chart-wrap" style="height:160px"><canvas id="pieChart" role="img" aria-label="Pie chart showing transaction status breakdown"></canvas></div>
+            </div>
+            <div class="card" style="padding:14px">
+              <div style="font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">Risk Score Buckets</div>
+              <div class="chart-wrap" style="height:160px"><canvas id="histChart" role="img" aria-label="Bar chart of risk score distribution"></canvas></div>
+            </div>
+          </div>
+          <div class="card" style="padding:14px">
+            <div style="font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">Risk Score Over Time</div>
+            <div class="chart-wrap" style="height:180px"><canvas id="lineChart" role="img" aria-label="Line chart showing risk scores over submitted transactions"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── STATE ──
+let transactions = [];
+let pieC, histC, lineC;
+let txCounter = 0;
+
+// ── AMOUNT SYNC ──
+function syncAmount(v) {
+  document.getElementById('tx-amount').value = v;
+  document.getElementById('amount-display').textContent = '₹' + parseInt(v).toLocaleString('en-IN');
+}
+function syncRange(v) {
+  document.getElementById('tx-amount-range').value = v || 0;
+  document.getElementById('amount-display').textContent = '₹' + (parseInt(v) || 0).toLocaleString('en-IN');
+}
+
+// ── PRESETS ──
+function loadPreset(p) {
+  const presets = {
+    legit:  { type:'PAYMENT',   amount:800,   sender:50000, recv:2000, hour:'business', newacct:'no',  location:'match',    device:'known', history:'0' },
+    medium: { type:'TRANSFER',  amount:28000, sender:35000, recv:0,    hour:'evening',  newacct:'no',  location:'mismatch', device:'new',   history:'1' },
+    fraud:  { type:'CASH_OUT',  amount:85000, sender:90000, recv:0,    hour:'night',    newacct:'yes', location:'foreign',  device:'new',   history:'3' },
+  };
+  const s = presets[p];
+  document.getElementById('tx-type').value     = s.type;
+  document.getElementById('tx-amount').value   = s.amount;
+  document.getElementById('tx-amount-range').value = s.amount;
+  document.getElementById('amount-display').textContent = '₹' + s.amount.toLocaleString('en-IN');
+  document.getElementById('tx-sender').value   = s.sender;
+  document.getElementById('tx-recv').value     = s.recv;
+  document.getElementById('tx-hour').value     = s.hour;
+  document.getElementById('tx-newacct').value  = s.newacct;
+  document.getElementById('tx-location').value = s.location;
+  document.getElementById('tx-device').value   = s.device;
+  document.getElementById('tx-history').value  = s.history;
+  analyze();
+}
+
+// ── SCORING ENGINE ──
+function computeRisk(type, amount, senderBal, recvBal, hour, newAcct, location, device, historyFlag) {
+  let score = 8;
+  const reasons = [];
+
+  // Amount risk
+  if (amount > 150000)      { score += 38; reasons.push({ text:'Extremely high amount', level:'red' }); }
+  else if (amount > 75000)  { score += 26; reasons.push({ text:'Very high amount', level:'red' }); }
+  else if (amount > 30000)  { score += 14; reasons.push({ text:'High amount', level:'amber' }); }
+  else if (amount > 10000)  { score += 6; }
+
+  // Balance drain
+  if (senderBal > 0 && amount > senderBal * 0.9) { score += 22; reasons.push({ text:'Near-complete balance drain', level:'red' }); }
+  else if (senderBal > 0 && amount > senderBal * 0.7) { score += 10; reasons.push({ text:'Large balance portion', level:'amber' }); }
+
+  // Transaction type
+  if (type === 'CASH_OUT')  { score += 18; reasons.push({ text:'Cash-out transaction', level:'red' }); }
+  else if (type === 'TRANSFER' && recvBal === 0) { score += 10; reasons.push({ text:'Transfer to empty account', level:'amber' }); }
+  else if (type === 'DEBIT') { score += 4; }
+
+  // Time of day
+  if (hour === 'night')     { score += 20; reasons.push({ text:'Late-night transaction', level:'red' }); }
+  else if (hour === 'evening') { score += 8; reasons.push({ text:'After-hours transaction', level:'amber' }); }
+
+  // Account age
+  if (newAcct === 'yes')    { score += 14; reasons.push({ text:'New account (< 30 days)', level:'amber' }); }
+
+  // Location
+  if (location === 'foreign')  { score += 18; reasons.push({ text:'Foreign location', level:'red' }); }
+  else if (location === 'mismatch') { score += 10; reasons.push({ text:'Unusual location', level:'amber' }); }
+
+  // Device
+  if (device === 'new')     { score += 12; reasons.push({ text:'Unrecognized device', level:'amber' }); }
+
+  // Prior history
+  const h = parseInt(historyFlag);
+  if (h >= 5)       { score += 20; reasons.push({ text:'Multiple prior fraud attempts', level:'red' }); }
+  else if (h >= 3)  { score += 12; reasons.push({ text:'Prior fraud attempts', level:'amber' }); }
+  else if (h >= 1)  { score += 6; }
+
+  score = Math.min(99, Math.max(2, Math.round(score)));
+  return { score, reasons };
+}
+
+function getDecision(score) {
+  if (score < 35) return 'approved';
+  if (score < 65) return 'verify';
+  return 'blocked';
+}
+
+function scoreColor(score) {
+  if (score < 35) return 'var(--green)';
+  if (score < 65) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+// ── ANALYZE ──
+function analyze() {
+  const type     = document.getElementById('tx-type').value;
+  const amount   = parseFloat(document.getElementById('tx-amount').value) || 0;
+  const sender   = parseFloat(document.getElementById('tx-sender').value) || 0;
+  const recv     = parseFloat(document.getElementById('tx-recv').value) || 0;
+  const hour     = document.getElementById('tx-hour').value;
+  const newacct  = document.getElementById('tx-newacct').value;
+  const location = document.getElementById('tx-location').value;
+  const device   = document.getElementById('tx-device').value;
+  const history  = document.getElementById('tx-history').value;
+
+  const { score, reasons } = computeRisk(type, amount, sender, recv, hour, newacct, location, device, history);
+  const decision = getDecision(score);
+  txCounter++;
+
+  const icons = {
+    approved: '<path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>',
+    verify:   '<path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>',
+    blocked:  '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15v-4H7l5-8v4h4l-5 8z"/>'
+  };
+  const labels = {
+    approved: 'Transaction Approved',
+    verify:   'Verification Required',
+    blocked:  'Transaction Blocked'
+  };
+  const descs = {
+    approved: 'This transaction exhibits no significant fraud indicators and has been automatically approved.',
+    verify:   'Elevated risk detected. This transaction requires manual review or 2FA before processing.',
+    blocked:  'High fraud probability. Transaction blocked automatically to prevent potential financial loss.'
+  };
+
+  // XAI factors
+  const xaiFactors = [
+    { label: 'Transaction amount',  val: amount > 150000 ? 92 : amount > 75000 ? 70 : amount > 30000 ? 45 : amount > 10000 ? 22 : 8 },
+    { label: 'Balance drain ratio', val: sender > 0 ? Math.round(Math.min(95, (amount / sender) * 100)) : 5 },
+    { label: 'Transaction type',    val: type === 'CASH_OUT' ? 78 : type === 'TRANSFER' ? 48 : type === 'DEBIT' ? 25 : 10 },
+    { label: 'Time of transaction', val: hour === 'night' ? 82 : hour === 'evening' ? 40 : 10 },
+    { label: 'Location signal',     val: location === 'foreign' ? 80 : location === 'mismatch' ? 50 : 8 },
+    { label: 'Device recognition',  val: device === 'new' ? 58 : 6 },
+    { label: 'Account age',         val: newacct === 'yes' ? 62 : 5 },
+  ];
+
+  const tagsHtml = reasons.length
+    ? reasons.map(r => `<span class="tag ${r.level}">${r.text}</span>`).join('')
+    : `<span class="tag green">No significant risk factors detected</span>`;
+
+  const xaiHtml = xaiFactors.map(f => `
+    <div class="xai-row">
+      <span class="xai-label">${f.label}</span>
+      <div class="xai-track"><div class="xai-fill" style="width:${f.val}%; background:${scoreColor(f.val)};"></div></div>
+      <span class="xai-pct">${f.val}%</span>
+    </div>`).join('');
+
+  document.getElementById('result-area').innerHTML = `
+    <div class="result-panel ${decision}">
+      <div class="result-header">
+        <div class="result-icon ${decision}"><svg viewBox="0 0 24 24" fill="white">${icons[decision]}</svg></div>
+        <div>
+          <div class="result-title ${decision}">${labels[decision]}</div>
+          <div class="result-desc">${descs[decision]}</div>
+        </div>
+      </div>
+      <div class="score-display">
+        <span class="score-num" style="color:${scoreColor(score)}">${score}</span>
+        <span class="score-denom">/ 100 Risk Score</span>
+      </div>
+      <div class="score-bar-track">
+        <div class="score-bar-fill" style="width:${score}%; background:${scoreColor(score)};"></div>
+      </div>
+      <div class="tags">${tagsHtml}</div>
+      <hr class="divider" style="border-color:rgba(255,255,255,0.06); margin:12px 0;" />
+      <div class="xai-title">Explainable AI — Feature Importance</div>
+      ${xaiHtml}
+    </div>`;
+
+  // Store
+  const tx = { id: txCounter, type, amount, score, decision, time: new Date().toLocaleTimeString(), reasons };
+  transactions.unshift(tx);
+
+  updateMetrics();
+  updateLog();
+  updateAlerts(tx);
+  if (document.getElementById('tab-analytics').classList.contains('active')) renderCharts();
+}
+
+// ── METRICS ──
+function updateMetrics() {
+  const total    = transactions.length;
+  const approved = transactions.filter(t => t.decision === 'approved').length;
+  const blocked  = transactions.filter(t => t.decision === 'blocked').length;
+  const rate     = total > 0 ? Math.round((blocked / total) * 100) : 0;
+  document.getElementById('m-total').textContent    = total;
+  document.getElementById('m-approved').textContent = approved;
+  document.getElementById('m-blocked').textContent  = blocked;
+  document.getElementById('m-rate').textContent     = rate + '%';
+}
+
+// ── LOG ──
+function updateLog() {
+  const tbody = document.getElementById('log-body');
+  if (!transactions.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No transactions analyzed yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = transactions.slice(0, 30).map(t => `
+    <tr>
+      <td class="mono" style="color:var(--text3)">#${String(t.id).padStart(4,'0')}</td>
+      <td class="mono" style="font-size:12px">${t.type}</td>
+      <td class="mono">₹${t.amount.toLocaleString('en-IN')}</td>
+      <td class="mono" style="font-weight:700; color:${scoreColor(t.score)}">${t.score}</td>
+      <td><span class="badge ${t.decision}">${t.decision.charAt(0).toUpperCase()+t.decision.slice(1)}</span></td>
+      <td style="color:var(--text3); font-size:12px">${t.time}</td>
+    </tr>`).join('');
+}
+
+// ── ALERTS ──
+function updateAlerts(tx) {
+  const feed = document.getElementById('alert-feed');
+  const noMsg = feed.querySelector('.no-alerts');
+  if (noMsg) noMsg.remove();
+
+  if (tx.decision === 'approved') return;
+
+  const alertLabels = { verify: '⚠ Verification Required', blocked: '✗ Fraud Blocked' };
+  const reasonStr = tx.reasons.length ? tx.reasons.map(r => r.text).join(' · ') : 'Elevated risk detected';
+
+  const div = document.createElement('div');
+  div.className = `alert-item ${tx.decision}`;
+  div.innerHTML = `
+    <div class="alert-content">
+      <div class="alert-title ${tx.decision}">${alertLabels[tx.decision]} — Txn #${String(tx.id).padStart(4,'0')}</div>
+      <div class="alert-meta">₹${tx.amount.toLocaleString('en-IN')} · ${tx.type} · ${tx.time}</div>
+      <div class="alert-meta" style="margin-top:3px">${reasonStr}</div>
+    </div>
+    <div class="alert-score" style="color:${scoreColor(tx.score)}">${tx.score}</div>`;
+  feed.prepend(div);
+}
+
+// ── TABS ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  const idx = ['log','alerts','analytics'].indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'analytics') renderCharts();
+}
+
+// ── CHARTS ──
+function renderCharts() {
+  const approved = transactions.filter(t => t.decision === 'approved').length;
+  const verify   = transactions.filter(t => t.decision === 'verify').length;
+  const blocked  = transactions.filter(t => t.decision === 'blocked').length;
+
+  if (pieC) pieC.destroy();
+  pieC = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Approved', 'Verify', 'Blocked'],
+      datasets: [{ data: [approved || 1, verify, blocked], backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'], borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '68%',
+      plugins: { legend: { position: 'bottom', labels: { color: '#8da3c5', font: { size: 11 }, padding: 10, boxWidth: 10 } } }
+    }
+  });
+
+  const buckets = [0, 0, 0, 0, 0];
+  transactions.forEach(t => { buckets[Math.min(4, Math.floor(t.score / 20))]++; });
+  if (histC) histC.destroy();
+  histC = new Chart(document.getElementById('histChart'), {
+    type: 'bar',
+    data: {
+      labels: ['0–20', '21–40', '41–60', '61–80', '81–100'],
+      datasets: [{ data: buckets, backgroundColor: ['#22c55e', '#86efac', '#f59e0b', '#f97316', '#ef4444'], borderRadius: 5, borderSkipped: false }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { color: '#4f6a8f', font: { size: 10 }, stepSize: 1 }, grid: { color: 'rgba(99,179,255,0.06)' } },
+        x: { ticks: { color: '#4f6a8f', font: { size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+
+  const recent = [...transactions].reverse().slice(-20);
+  if (lineC) lineC.destroy();
+  lineC = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: recent.map(t => '#' + String(t.id).padStart(3,'0')),
+      datasets: [{
+        data: recent.map(t => t.score),
+        borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.07)',
+        tension: 0.4, fill: true,
+        pointBackgroundColor: recent.map(t => scoreColor(t.score)),
+        pointRadius: 5, pointHoverRadius: 7, borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { color: '#4f6a8f', font: { size: 10 } }, grid: { color: 'rgba(99,179,255,0.06)' } },
+        x: { ticks: { color: '#4f6a8f', font: { size: 10 }, maxRotation: 45, autoSkip: true, maxTicksLimit: 10 }, grid: { display: false } }
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
